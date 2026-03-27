@@ -1,6 +1,9 @@
 node_modules
+.env
 # dist
 .DS_Store
 # server/public
 # vite.config.ts.*
-*.tar.gz
+*.tar.gzdom-dump.html
+fetch-dom.ts
+check-errors.ts

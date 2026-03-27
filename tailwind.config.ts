@@ -61,11 +61,27 @@ export default {
           border: "var(--sidebar-border)",
           ring: "var(--sidebar-ring)",
         },
+        gov: {
+          blue: "var(--gov-blue)",
+          "dark-blue": "var(--gov-dark-blue)",
+          navy: "var(--gov-navy)",
+          orange: "var(--gov-orange)",
+          green: "var(--gov-green)",
+          amber: "var(--gov-amber)",
+          red: "var(--gov-red)",
+          purple: "var(--gov-purple)",
+          cyan: "var(--gov-cyan)",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
+      },
+      backdropBlur: {
+        xs: "2px",
+        glass: "20px",
+        heavy: "40px",
       },
       keyframes: {
         "accordion-down": {

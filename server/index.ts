@@ -1,71 +1,106 @@
+import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
+import session from "express-session";
+import MemoryStore from "memorystore";
+import passport from "passport";
+import compression from "compression";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { getEnv } from "./env";
+import { configurePassport } from "./auth";
+import { configureHelmet, apiLimiter, requestLogger } from "./middleware";
+
+// ─── Validate environment on startup ─────────────────────────────
+const env = getEnv();
 
 const app = express();
-app.use(express.json());
+
+// ─── Security Headers ────────────────────────────────────────────
+if (env.NODE_ENV === "production") {
+  configureHelmet(app);
+  app.set("trust proxy", 1); // trust first proxy (Nginx/Caddy)
+}
+
+// ─── Body Parsers ────────────────────────────────────────────────
+app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
 
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
+// ─── Compression Middleware ──────────────────────────────────────
+app.use(compression());
 
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
+// ─── PII-Safe Request Logger ────────────────────────────────────
+app.use(requestLogger);
 
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
+// ─── Session Configuration ───────────────────────────────────────
+const SessionStore = MemoryStore(session);
 
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
+app.use(
+  session({
+    secret: env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    store: new SessionStore({
+      checkPeriod: 86400000, // prune expired entries every 24h
+    }),
+    cookie: {
+      secure: env.NODE_ENV === "production",
+      httpOnly: true,
+      sameSite: "strict",
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    },
+  })
+);
 
-      log(logLine);
-    }
-  });
+// ─── Passport Authentication ─────────────────────────────────────
+configurePassport();
+app.use(passport.initialize());
+app.use(passport.session());
 
-  next();
-});
+// ─── Rate Limiting on API Routes ────────────────────────────────
+app.use("/api/", apiLimiter);
 
+// ─── Application Routes ─────────────────────────────────────────
 (async () => {
   const server = await registerRoutes(app);
 
+  // ─── Global Error Handler ──────────────────────────────────────
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
 
-    res.status(status).json({ message });
-    throw err;
+    // In production, never leak internal error details to clients
+    const message =
+      env.NODE_ENV === "production"
+        ? "Internal Server Error"
+        : err.message || "Internal Server Error";
+
+    // Log the full error server-side for debugging
+    console.error(`[ERROR] ${status} — ${err.message || "Unknown error"}`);
+    if (err.stack) {
+      console.error(err.stack);
+    }
+
+    if (!res.headersSent) {
+      res.status(status).json({ message });
+    }
+    // DO NOT re-throw — prevents process crash
   });
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
+  // ─── Vite Dev Server / Static Serving ──────────────────────────
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = parseInt(process.env.PORT || '5000', 10);
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
-  });
+  const port = parseInt(env.PORT, 10);
+  server.listen(
+    {
+      port,
+      host: "0.0.0.0",
+      reusePort: true,
+    },
+    () => {
+      log(`serving on port ${port}`);
+    }
+  );
 })();

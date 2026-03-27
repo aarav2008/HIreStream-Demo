@@ -1,0 +1,31 @@
+
+> rest-express@1.0.0 start
+> NODE_ENV=production node dist/index.js
+
+4:36:53 PM [express] serving on port 5000
+4:36:57 PM [express] GET /api/health 200 in 17ms
+[AUTH] Registration error: error: password authentication failed for user "hp_user"
+    at /home/subhash.thakur.india/Projects/hp recruitment/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/subhash.thakur.india/Projects/hp%20recruitment/node_modules/drizzle-orm/node-postgres/session.js:83:22
+    at async DatabaseStorage.getUserByUsername (file:///home/subhash.thakur.india/Projects/hp%20recruitment/dist/index.js:247:20)
+    at async file:///home/subhash.thakur.india/Projects/hp%20recruitment/dist/index.js:410:28 {
+  length: 103,
+  severity: 'FATAL',
+  code: '28P01',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'auth.c',
+  line: '331',
+  routine: 'auth_failed'
+}
+4:36:57 PM [express] POST /api/auth/register 500 in 34ms

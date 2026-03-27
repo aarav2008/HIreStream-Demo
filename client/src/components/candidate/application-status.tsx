@@ -1,70 +1,55 @@
-import { Application } from "@shared/schema";
-import { mockJobs } from "@/lib/mock-data";
-import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Clock, Send } from "lucide-react";
+import { CheckCircle, Clock, CircleDot, FileCheck, XCircle } from "lucide-react";
 
 interface ApplicationStatusProps {
-  application: Application;
+  application: any;
 }
 
+const statusConfig: Record<string, { icon: any; color: string; bg: string; label: string }> = {
+  submitted: { icon: Clock, color: "text-gov-blue", bg: "bg-gov-blue/10", label: "Submitted" },
+  review: { icon: CircleDot, color: "text-gov-amber", bg: "bg-gov-amber/10", label: "Under Review" },
+  interview: { icon: FileCheck, color: "text-gov-purple", bg: "bg-gov-purple/10", label: "Interview" },
+  offered: { icon: CheckCircle, color: "text-gov-green", bg: "bg-gov-green/10", label: "Offered" },
+  rejected: { icon: XCircle, color: "text-gov-red", bg: "bg-gov-red/10", label: "Rejected" },
+};
+
 export function ApplicationStatus({ application }: ApplicationStatusProps) {
-  const job = mockJobs.find(j => j.id === application.jobId);
-  if (!job) return null;
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "interview": return <CheckCircle className="w-4 h-4" />;
-      case "review": return <Clock className="w-4 h-4" />;
-      case "submitted": return <Send className="w-4 h-4" />;
-      default: return <Send className="w-4 h-4" />;
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "interview": return "bg-gov-green text-white";
-      case "review": return "bg-gov-amber text-white";
-      case "submitted": return "bg-gov-blue text-white";
-      default: return "bg-gray-500 text-white";
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case "interview": return "Interview";
-      case "review": return "Review";
-      case "submitted": return "Submitted";
-      default: return "Unknown";
-    }
-  };
-
-  const getStatusMessage = (status: string) => {
-    switch (status) {
-      case "interview": return "Interview scheduled for March 15, 2024";
-      case "review": return "Under review by recruitment team";
-      case "submitted": return "Application submitted successfully";
-      default: return "Status unknown";
-    }
-  };
+  const status = application.status || "submitted";
+  const config = statusConfig[status] || statusConfig.submitted;
+  const Icon = config.icon;
+  const stages = ["submitted", "review", "interview", "offered"];
+  const currentStageIndex = stages.indexOf(status);
 
   return (
-    <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg" data-testid={`application-status-${application.id}`}>
-      <div className="flex items-center space-x-4">
-        <div className={`${getStatusColor(application.status || "submitted")} p-2 rounded-lg`} data-testid={`application-status-icon-${application.id}`}>
-          {getStatusIcon(application.status || "submitted")}
-        </div>
+    <div className="glass-subtle p-4">
+      <div className="flex items-center justify-between mb-3">
         <div>
-          <h4 className="font-semibold text-gray-900" data-testid={`application-job-title-${application.id}`}>
-            {job.title} - {job.company}
+          <h4 className="font-semibold text-foreground text-sm">
+            {application.jobTitle || "Software Engineer"}
           </h4>
-          <p className="text-gray-600 text-sm" data-testid={`application-status-message-${application.id}`}>
-            {getStatusMessage(application.status || "submitted")}
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {application.company || "TechCorp"} • Applied {application.appliedAt ? new Date(application.appliedAt).toLocaleDateString() : "recently"}
           </p>
         </div>
+        <span className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${config.bg} ${config.color}`}>
+          <Icon className="w-3 h-3" />
+          {config.label}
+        </span>
       </div>
-      <Badge className={getStatusColor(application.status || "submitted")} data-testid={`application-status-badge-${application.id}`}>
-        {getStatusText(application.status || "submitted")}
-      </Badge>
+      
+      {/* Timeline progress */}
+      {status !== "rejected" && (
+        <div className="flex items-center gap-1 mt-3">
+          {stages.map((stage, index) => (
+            <div key={stage} className="flex-1 flex items-center gap-1">
+              <div className={`h-1.5 w-full rounded-full transition-all ${
+                index <= currentStageIndex
+                  ? "bg-gov-blue" 
+                  : "bg-muted"
+              }`} />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
