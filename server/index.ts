@@ -92,15 +92,15 @@ app.use("/api/", apiLimiter);
     serveStatic(app);
   }
 
-  const port = parseInt(env.PORT, 10);
+  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
   server.listen(
     {
-      port,
+      port: PORT,
       host: "0.0.0.0",
       reusePort: true,
     },
     () => {
-      log(`serving on port ${port}`);
+      log(`serving on port ${PORT}`);
     }
   );
 })();

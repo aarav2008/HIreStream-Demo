@@ -1,9 +1,11 @@
 node_modules
 .env
-# dist
+dist/
 .DS_Store
 # server/public
 # vite.config.ts.*
 *.tar.gzdom-dump.html
 fetch-dom.ts
 check-errors.ts
+playwright-report/
+test-results/
